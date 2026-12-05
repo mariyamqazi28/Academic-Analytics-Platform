@@ -1,0 +1,457 @@
+@import "tailwindcss";
+
+/* 1. Continuous Floating & Gentle Movement */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4s ease-in-out infinite;
+}
+
+@keyframes botFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-10px) scale(1.05);
+  }
+}
+
+.animate-bot-float {
+  animation: botFloat 2.6s ease-in-out infinite;
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.4), 0 8px 10px -6px rgba(37, 99, 235, 0.3);
+  }
+  50% {
+    box-shadow: 0 20px 35px -5px rgba(37, 99, 235, 0.6), 0 10px 15px -5px rgba(37, 99, 235, 0.4);
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 3s ease-in-out infinite;
+}
+
+/* 2. Continuous Continuous Marquee/Movement */
+@keyframes tickerMove {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: tickerMove 28s linear infinite;
+}
+
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+/* 3. Slower Smooth Entrance Animations for Academic Environment Cards */
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(50px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-left {
+  animation: slideInLeft 1.8s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+}
+
+.animate-slide-right {
+  animation: slideInRight 1.8s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+}
+
+/* 4. Lively continuous icon movement animation */
+@keyframes iconMovement {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-5px) rotate(-6deg) scale(1.1);
+  }
+  50% {
+    transform: translateY(-2px) rotate(0deg) scale(1.04);
+  }
+  75% {
+    transform: translateY(-6px) rotate(6deg) scale(1.1);
+  }
+}
+
+.animate-icon-movement {
+  animation: iconMovement 3.2s ease-in-out infinite;
+}
+
+/* 5. Smooth Hero Floating Animation */
+@keyframes heroFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-hero-float {
+  animation: heroFloat 5s ease-in-out infinite;
+}
+
+/* 6. Dashboard & UI Fade In */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.6s ease-out forwards;
+}
+
+/* 7. Hide Scrollbar for Horizontal Sliders */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* 8. Smooth scroll behavior and horizontal overflow prevention */
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+/* 9. Smoother and slower directional slide animations for Popular Courses */
+@keyframes slideInLeftSmooth {
+  0% {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRightSmooth {
+  0% {
+    opacity: 0;
+    transform: translateX(60px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-left-smooth {
+  animation: slideInLeftSmooth 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-right-smooth {
+  animation: slideInRightSmooth 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* 10. Forward scrolling movement animation for Academic Learning Environment */
+@keyframes envScrollForward {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-env-scroll {
+  display: flex;
+  width: max-content;
+  animation: envScrollForward 36s linear infinite;
+}
+
+.animate-env-scroll:hover {
+  animation-play-state: paused;
+}
+
+/* 11. Hat movement animation for Senior Secondary Academic Platform */
+@keyframes hatFloatTilt {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg) scale(1);
+  }
+  20% {
+    transform: translateY(-4px) rotate(-14deg) scale(1.18);
+  }
+  40% {
+    transform: translateY(1px) rotate(6deg) scale(1.04);
+  }
+  60% {
+    transform: translateY(-3px) rotate(-8deg) scale(1.12);
+  }
+  80% {
+    transform: translateY(0px) rotate(4deg) scale(1.02);
+  }
+}
+
+.animate-hat-movement {
+  display: inline-block;
+  transform-origin: 50% 80%;
+  animation: hatFloatTilt 2.8s ease-in-out infinite;
+}
+
+/* 12. 3D Card Turning & Flipping for Modern Student Auth */
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* 13. Professional Continuous Admin Dashboard Animations */
+@keyframes continuousGlow {
+  0%, 100% {
+    box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.15);
+  }
+  50% {
+    box-shadow: 0 8px 24px -2px rgba(37, 99, 235, 0.35);
+  }
+}
+
+.animate-glow-continuous {
+  animation: continuousGlow 3.5s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 0.8;
+  }
+}
+
+.animate-live-pulse {
+  animation: livePulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes chartLineShimmer {
+  0% {
+    stroke-dashoffset: 200;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-chart-shimmer {
+  stroke-dasharray: 8 4;
+  animation: chartLineShimmer 15s linear infinite;
+}
+
+@layer base {
+  html, body {
+    overflow-x: hidden;
+    max-width: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    min-width: 0; /* prevents flex children from overflowing */
+  }
+
+  /* Fluid responsive media handling */
+  img, svg, video, canvas, audio, iframe, embed, object {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Prevent accidental horizontal overflow from long strings */
+  p, span, h1, h2, h3, h4, h5, h6, a, button, li {
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+}
+
+/* Custom compact scrollbars */
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.5);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}
+
+/* Preserve ticker and scrolling ribbon widths without overlapping */
+.animate-ticker, .animate-env-scroll {
+  max-width: none !important;
+  width: max-content !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+}
+
+.animate-ticker *, .animate-env-scroll * {
+  flex-shrink: 0 !important;
+  max-width: none !important;
+}
+
+/* Maintain balanced section spacing so sections never look sticky */
+main > section + section,
+main > div + section,
+main > section + div {
+  margin-top: 1rem !important;
+}
+
+/* ===================================================
+   ULTRA-SMALL SCREEN SUPPORT (55px – 300px viewport)
+   =================================================== */
+
+/* Below 300px: scale down proportionally but keep readable */
+@media screen and (max-width: 300px) {
+  html {
+    font-size: 11px;
+  }
+}
+
+/* Below 250px: moderate compression */
+@media screen and (max-width: 250px) {
+  html {
+    font-size: 11px;
+  }
+  h1 { font-size: 1.05rem !important; line-height: 1.3 !important; }
+  h2 { font-size: 1rem !important; }
+  h3 { font-size: 0.95rem !important; }
+  .gap-4, .gap-5, .gap-6, .gap-8 { gap: 0.4rem !important; }
+  .space-y-4 > * + * { margin-top: 0.5rem !important; }
+}
+
+/* Below 200px: scale everything cleanly without making text too minor and keeping slight gap between sections */
+@media screen and (max-width: 200px) {
+  html {
+    font-size: 10.5px;
+  }
+  h1, h2, h3 { font-size: 0.95rem; line-height: 1.25; }
+  /* Compress padding and margins gently */
+  .p-4, .p-5, .p-6, .p-7, .p-8 { padding: 0.35rem !important; }
+  .px-4, .px-5, .px-6 { padding-left: 0.35rem !important; padding-right: 0.35rem !important; }
+  .py-2, .py-3, .py-4 { padding-top: 0.25rem !important; padding-bottom: 0.25rem !important; }
+  .gap-2, .gap-3, .gap-4 { gap: 0.35rem !important; }
+  /* Slight gap between sections on home page so they don't look sticky */
+  .space-y-3 > * + * { margin-top: 0.55rem !important; }
+  .space-y-4 > * + * { margin-top: 0.7rem !important; }
+  .space-y-8 > * + * { margin-top: 0.9rem !important; }
+  .rounded-xl, .rounded-2xl, .rounded-3xl { border-radius: 0.4rem !important; }
+  .animate-ticker, .animate-env-scroll {
+    max-width: none !important;
+    width: max-content !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+  }
+  .animate-ticker *, .animate-env-scroll * {
+    max-width: none !important;
+  }
+}
+
+/* Below 100px down to 55px: clean responsive scaling with zero cropping */
+@media screen and (max-width: 100px) {
+  html { font-size: 8.5px; }
+  h1, h2, h3, h4 { font-size: 0.85rem; }
+  p, span, label { font-size: 0.72rem; }
+  button { font-size: 0.72rem; padding: 0.15rem 0.3rem; }
+  input, select { font-size: 0.72rem; padding: 0.15rem; }
+  .w-8, .w-9, .w-10, .w-11, .w-12, .w-14 { width: 1.2rem !important; height: 1.2rem !important; }
+  .h-screen { height: 100dvh !important; }
+}
+
+/* Below 65px (down to 55px): absolute minimum without cropping */
+@media screen and (max-width: 65px) {
+  html { font-size: 7.5px; }
+  h1, h2, h3, h4 { font-size: 0.8rem; }
+  p, span, label { font-size: 0.7rem; }
+  button { font-size: 0.7rem; padding: 0.1rem 0.2rem; }
+  input, select { font-size: 0.7rem; padding: 0.1rem; }
+}
+
+/* Safe area for mobile browsers (notch support) */
+@supports (padding: max(0px)) {
+  .safe-padding-x {
+    padding-left: max(0.5rem, env(safe-area-inset-left));
+    padding-right: max(0.5rem, env(safe-area-inset-right));
+  }
+}
+
+/* Prevent text size inflation on iOS */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Ensure 100dvh works correctly on mobile browsers with dynamic toolbars */
+.h-screen-safe {
+  height: 100vh;
+  height: 100dvh;
+}
+

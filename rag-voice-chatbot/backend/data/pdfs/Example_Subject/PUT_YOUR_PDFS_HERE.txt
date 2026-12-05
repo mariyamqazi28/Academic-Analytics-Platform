@@ -1,0 +1,3 @@
+Each sub-folder of data/pdfs is one subject (e.g. Physics, Chemistry, Biology).
+Put that subject's PDFs inside its folder, then run:  python ingest.py
+You can delete or rename this Example_Subject folder.
