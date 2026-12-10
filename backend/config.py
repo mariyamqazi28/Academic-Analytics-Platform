@@ -25,5 +25,3 @@ NOT_FOUND_MESSAGE = (
 PDF_DIR.mkdir(parents=True, exist_ok=True)
 STUDENT_DOCS_DIR = BASE_DIR / "student_docs"
 STUDENT_DOCS_DIR.mkdir(parents=True, exist_ok=True)
-UPLOAD_DIR = BASE_DIR / "uploads"
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)

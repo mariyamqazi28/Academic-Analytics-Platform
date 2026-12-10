@@ -1,7 +1,9 @@
 import sys
+import threading
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -9,11 +11,26 @@ from typing import List, Optional
 
 import config
 from ingest import ingest_all, ingest_subject, list_subjects, safe_name
-from rag import answer_question, get_vectorstore, normalize_subject
+from rag import answer_question, answer_service_question, get_llm, get_vectorstore, is_service_query, normalize_subject
 from app.routes import admin, chat, quiz, students
 
+
+def _warmup_rag():
+    try:
+        get_vectorstore()
+        get_llm()
+    except Exception as e:
+        print(f"RAG warmup note: {e}")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    threading.Thread(target=_warmup_rag, daemon=True).start()
+    yield
+
+
 # 1. Initialize the FastAPI core engine instance
-app = FastAPI(title="EduGuide Academic Platform Engine & RAG Tutor")
+app = FastAPI(title="EduGuide Academic Platform Engine & RAG Tutor", lifespan=lifespan)
 
 # 2. Configure loose CORS handling layers for frontend connections
 app.add_middleware(
@@ -96,16 +113,23 @@ class RootChatRequest(BaseModel):
     message: Optional[str] = None
     user_id: Optional[str] = "Student"
     history: List[Message] = []
+    context: Optional[str] = None
+    service_name: Optional[str] = None
 
 @app.post("/api/chat", tags=["RAG Chat"])
 async def root_chat(req: RootChatRequest):
     q = (req.question or req.message or "").strip()
     if not q:
         raise HTTPException(status_code=400, detail="Question is empty")
-    subj = normalize_subject(req.subject or "Physics")
     history_dicts = [{"role": m.role, "content": m.content} for m in req.history]
     try:
-        res = answer_question(subj, q, history_dicts)
+        if (req.context or "").strip().lower() == "service" or is_service_query(
+            q, admin.IN_MEMORY_SERVICES, req.service_name
+        ):
+            res = answer_service_question(q, req.service_name, admin.IN_MEMORY_SERVICES, history_dicts)
+        else:
+            subj = normalize_subject(req.subject or "Physics")
+            res = answer_question(subj, q, history_dicts)
         admin.add_activity_log(
             user_id=req.user_id or "Student",
             message=q,

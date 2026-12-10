@@ -1,7 +1,7 @@
 import motor.motor_asyncio
 from app.config import settings
 
-client = motor.motor_asyncio.AsyncIOMotorClient(settings.MONGO_DETAILS, serverSelectionTimeoutMS=2000)
+client = motor.motor_asyncio.AsyncIOMotorClient(settings.MONGO_DETAILS, serverSelectionTimeoutMS=300)
 db = client[settings.DATABASE_NAME]
 
 logs_collection = db.get_collection("activity_logs")

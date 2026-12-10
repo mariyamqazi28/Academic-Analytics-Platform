@@ -125,8 +125,26 @@ const ENVIRONMENT_CARDS = [
 
 export default function Home() {
   const navigate = useNavigate();
-  const [services, setServices] = useState<AcademyService[]>([]);
-  const [subjects, setSubjects] = useState<SeniorSubject[]>([]);
+  const [services, setServices] = useState<AcademyService[]>(() => {
+    try {
+      const storedSrv = localStorage.getItem('custom_services');
+      if (storedSrv) {
+        const parsed = JSON.parse(storedSrv);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {}
+    return [];
+  });
+  const [subjects, setSubjects] = useState<SeniorSubject[]>(() => {
+    try {
+      const storedSub = localStorage.getItem('custom_subjects');
+      if (storedSub) {
+        const parsed = JSON.parse(storedSub);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {}
+    return [];
+  });
   const [selectedCourseTab, setSelectedCourseTab] = useState('Pure Sciences');
   const [coursesVisible, setCoursesVisible] = useState(false);
   const coursesSectionRef = useRef<HTMLElement>(null);
@@ -140,7 +158,7 @@ export default function Home() {
       ([entry]) => {
         setModulesVisible(entry.isIntersecting);
       },
-      { threshold: 0.15 }
+      { threshold: 0.1 }
     );
     if (modulesSectionRef.current) {
       observer.observe(modulesSectionRef.current);
@@ -152,8 +170,8 @@ export default function Home() {
     const loadData = async () => {
       try {
         const [servicesRes, subjectsRes] = await Promise.all([
-          axios.get('http://localhost:8000/api/services').catch(() => ({ data: [] })),
-          axios.get('http://localhost:8000/api/subjects').catch(() => ({ data: [] }))
+          axios.get('http://localhost:8000/api/services', { timeout: 3000 }).catch(() => ({ data: [] })),
+          axios.get('http://localhost:8000/api/subjects', { timeout: 3000 }).catch(() => ({ data: [] }))
         ]);
         if (servicesRes.data && servicesRes.data.length > 0) {
           setServices(servicesRes.data);
@@ -357,7 +375,8 @@ export default function Home() {
               <img
                 src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80"
                 alt="Students collaborating and studying"
-                className="w-full h-[280px] sm:h-[340px] md:h-[380px] object-cover group-hover:scale-105 transition-transform duration-700"
+                loading="lazy"
+                className="w-full h-[280px] sm:h-[340px] md:h-[380px] object-cover group-hover:scale-105 transition-transform duration-500"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-blue-950/20 via-transparent to-transparent pointer-events-none"></div>
             </div>
@@ -534,7 +553,8 @@ export default function Home() {
                   <img
                     src={card.image}
                     alt={card.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <span className="absolute bottom-2 left-2 bg-slate-900/80 text-white text-[11px] font-medium px-2.5 py-1 rounded-md backdrop-blur-xs">
                     {card.subtitle}
@@ -559,12 +579,11 @@ export default function Home() {
         id="core-curriculum"
         className="relative bg-cover bg-center bg-no-repeat overflow-hidden py-6 sm:py-10 px-2.5 min-[320px]:px-4 sm:px-6 rounded-2xl sm:rounded-3xl mx-2 sm:mx-6 shadow-2xl mt-6 sm:mt-10"
         style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1600&q=80')`,
-          backgroundAttachment: 'fixed'
+          backgroundImage: `url('https://images.unsplash.com/photo-1524995997946-a1c2e315a42f?auto=format&fit=crop&w=1600&q=80')`
         }}
       >
         {/* Dark overlay to enhance readability */}
-        <div className="absolute inset-0 bg-[#071330]/85 backdrop-blur-[2px]"></div>
+        <div className="absolute inset-0 bg-[#071330]/85"></div>
 
         <div className="relative z-10 max-w-7xl mx-auto space-y-4 sm:space-y-6">
           <div className="max-w-2xl space-y-1.5 sm:space-y-2">
@@ -684,7 +703,8 @@ export default function Home() {
                     <img
                       src={course.image}
                       alt={course.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <span className="absolute top-3 left-3 bg-rose-600 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm">
                       {course.duration}
@@ -801,7 +821,7 @@ export default function Home() {
             <div
               key={idx}
               onClick={() => navigate('/services')}
-              className="bg-white rounded-2xl border border-blue-400/60 p-6 shadow-xs hover:shadow-xl hover:border-amber-500 hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col justify-between group"
+              className="bg-white rounded-2xl border border-blue-400/60 p-6 shadow-xs hover:shadow-xl hover:border-[#0c1e4a] hover:-translate-y-1 transition-all duration-300 cursor-pointer flex flex-col justify-between group"
             >
               <div>
                 <div className="flex justify-between items-start mb-3">

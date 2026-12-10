@@ -108,17 +108,11 @@ async def upload_pdf(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="Only PDF format files can be indexed.")
 
     file_path = os.path.join(STUDENT_DOCS_DIR, file.filename)
-    backup_path = os.path.join(settings.UPLOAD_DIR, file.filename)
     content = await file.read()
     file_size_kb = round(len(content) / 1024, 1)
 
     with open(file_path, "wb") as f:
         f.write(content)
-    try:
-        with open(backup_path, "wb") as f:
-            f.write(content)
-    except Exception:
-        pass
 
     try:
         process_and_index_pdf(file_path, file.filename)
@@ -195,15 +189,9 @@ async def delete_file(filename: str):
         pass
     
     file_path1 = os.path.join(STUDENT_DOCS_DIR, filename)
-    file_path2 = os.path.join(settings.UPLOAD_DIR, filename)
     if os.path.exists(file_path1):
         try:
             os.remove(file_path1)
-        except Exception:
-            pass
-    if os.path.exists(file_path2):
-        try:
-            os.remove(file_path2)
         except Exception:
             pass
     return {"status": "success", "message": f"Deleted {filename} from knowledge base and vector store"}
@@ -212,12 +200,7 @@ async def delete_file(filename: str):
 @router.get("/files/{filename}")
 async def get_pdf_file(filename: str):
     file_path1 = os.path.join(STUDENT_DOCS_DIR, filename)
-    file_path2 = os.path.join(settings.UPLOAD_DIR, filename)
-    target = None
-    if os.path.exists(file_path1):
-        target = file_path1
-    elif os.path.exists(file_path2):
-        target = file_path2
+    target = file_path1 if os.path.exists(file_path1) else None
 
     if not target:
         raise HTTPException(status_code=404, detail="PDF document not found")

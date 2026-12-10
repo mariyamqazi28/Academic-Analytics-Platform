@@ -94,6 +94,7 @@ interface Message {
   sources?: SourceItem[];
   found?: boolean;
   subject?: string;
+  isService?: boolean;
   saved?: boolean;
 }
 
@@ -149,7 +150,8 @@ export default function ChatPage() {
     () => {
       try {
         const params = new URLSearchParams(window.location.search);
-        const topicOrChap = params.get('topic') || params.get('chapter');
+        const contextParam = params.get('context');
+        const topicOrChap = contextParam === 'service' ? null : (params.get('topic') || params.get('chapter'));
         if (topicOrChap) {
           const low = topicOrChap.toLowerCase();
           if (low.includes('environ') || low.includes('sustain') || low.includes('warming') || low.includes('climate')) return 'Environmental_Sci';
@@ -168,6 +170,14 @@ export default function ChatPage() {
       return stored || 'Chemistry';
     }
   );
+  const [activeService, setActiveService] = useState<string | null>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('context') === 'service' ? params.get('topic') : null;
+    } catch (e) {
+      return null;
+    }
+  });
   const selectedSubjectRef = useRef<string>(selectedSubject);
   useEffect(() => {
     selectedSubjectRef.current = selectedSubject;
@@ -251,6 +261,7 @@ export default function ChatPage() {
     const userParam = searchParams.get('user');
     const topicParam = searchParams.get('topic');
     const chapterParam = searchParams.get('chapter');
+    const contextParam = searchParams.get('context');
 
     let currentName = userParam || '';
     if (!currentName) {
@@ -267,7 +278,7 @@ export default function ChatPage() {
 
     setStudentName(currentName);
 
-    if (topicParam || chapterParam) {
+    if ((topicParam || chapterParam) && contextParam !== 'service') {
       const detected = normalizeSubjectName(topicParam || chapterParam || '');
       setSelectedSubject(detected);
       localStorage.setItem('last_selected_subject', detected);
@@ -389,11 +400,24 @@ export default function ChatPage() {
     return normalizeSubjectName(fallback);
   };
 
-  const sendMessage = async (textToSend: string, overrideSubject?: string) => {
+  const sendMessage = async (
+    textToSend: string,
+    overrideSubject?: string,
+    options?: { context?: string; serviceName?: string }
+  ) => {
     if (!textToSend.trim() || loading) return;
 
     // Stop existing voice speech
     voice.stopSpeaking();
+
+    const isServiceRequest = options?.context === 'service';
+    const serviceNameToSend = options?.serviceName || (overrideSubject ? undefined : activeService) || undefined;
+
+    if (overrideSubject) {
+      setActiveService(null);
+    } else if (isServiceRequest && options?.serviceName) {
+      setActiveService(options.serviceName);
+    }
 
     // Use overrideSubject if explicitly provided (e.g. from syllabus link or card),
     // otherwise preserve user's chosen dropdown subject.
@@ -403,7 +427,7 @@ export default function ChatPage() {
     if (overrideSubject && targetSubj !== selectedSubject) {
       setSelectedSubject(targetSubj);
       localStorage.setItem('last_selected_subject', targetSubj);
-    } else {
+    } else if (!isServiceRequest) {
       // User typed a question: subject remains exactly as selected in dropdown!
       localStorage.setItem('last_selected_subject', selectedSubject);
     }
@@ -412,7 +436,7 @@ export default function ChatPage() {
       id: `msg-${Date.now()}-u`,
       sender: 'user',
       text: textToSend,
-      subject: targetSubj
+      subject: isServiceRequest ? serviceNameToSend : targetSubj
     };
 
     setMessages(prev => [...prev, userMsg]);
@@ -437,23 +461,35 @@ export default function ChatPage() {
         subject: targetSubj,
         question: textToSend,
         user_id: studentName,
-        history: historyPayload
+        history: historyPayload,
+        context: options?.context,
+        service_name: serviceNameToSend
       }, { timeout: 45000 });
 
       const cleaned = cleanAnswerText(res.data.answer);
-      const effectiveSubject = targetSubj;
+      const isServiceRes = Boolean(res.data.is_service || isServiceRequest);
+      const effectiveSubject = isServiceRes
+        ? (res.data.service_name || serviceNameToSend || 'Academic Service')
+        : targetSubj;
 
-      // Persist the active subject cleanly (avoid stale closure overwrite)
-      localStorage.setItem('last_selected_subject', effectiveSubject);
+      if (isServiceRes && effectiveSubject) {
+        setActiveService(effectiveSubject);
+      } else {
+        // Persist the active subject cleanly (avoid stale closure overwrite)
+        localStorage.setItem('last_selected_subject', effectiveSubject);
+      }
 
-      const botText = cleaned || `Here is the explanation for ${textToSend} from the ${effectiveSubject} curriculum.`;
+      const botText = cleaned || (isServiceRes
+        ? `Here are the details for ${effectiveSubject}.`
+        : `Here is the explanation for ${textToSend} from the ${effectiveSubject} curriculum.`);
       const botMsg: Message = {
         id: `msg-${Date.now()}-a`,
         sender: 'bot',
         text: botText,
         sources: res.data.sources || [],
         found: res.data.found !== false,
-        subject: effectiveSubject
+        subject: effectiveSubject,
+        isService: isServiceRes
       };
 
       setMessages(prev => [...prev, botMsg]);
@@ -463,13 +499,16 @@ export default function ChatPage() {
         voice.speak(botText, voiceOnRef.current);
       }
     } catch (err: any) {
-      const fallbackText = `Here is a clear explanation for "${textToSend}": This topic is covered comprehensively in your ${targetSubj} curriculum syllabus.`;
+      const fallbackText = isServiceRequest
+        ? `Here is an overview of ${serviceNameToSend || 'this Academy Service'}: Our faculty-guided program provides structured preparation, interactive sessions, and personalized support. You can register anytime using the 'Enroll Now' button on the Services page.`
+        : `Here is a clear explanation for "${textToSend}": This topic is covered comprehensively in your ${targetSubj} curriculum syllabus.`;
       const botMsg: Message = {
         id: `msg-${Date.now()}-a`,
         sender: 'bot',
         text: fallbackText,
         found: true,
-        subject: targetSubj
+        subject: isServiceRequest ? (serviceNameToSend || 'Academic Service') : targetSubj,
+        isService: isServiceRequest
       };
       setMessages(prev => [...prev, botMsg]);
       voice.speak(fallbackText, voiceOnRef.current);
@@ -503,7 +542,13 @@ export default function ChatPage() {
 
     if (promptToSend) {
       lastTriggeredSearch.current = location.search;
-      sendMessage(promptToSend, topic || chapter || undefined);
+      if (context === 'service' && topic) {
+        setActiveService(topic);
+        sendMessage(promptToSend, undefined, { context: 'service', serviceName: topic });
+      } else {
+        setActiveService(null);
+        sendMessage(promptToSend, topic || chapter || undefined);
+      }
     }
   }, [location.search]);
 
@@ -566,6 +611,7 @@ export default function ChatPage() {
     voice.stopSpeaking();
     setMessages([]);
     setInput('');
+    setActiveService(null);
     setSidebarOpen(false);
   };
 
@@ -847,6 +893,7 @@ export default function ChatPage() {
                 value={selectedSubject}
                 onChange={(e) => {
                   voice.stopSpeaking();
+                  setActiveService(null);
                   setSelectedSubject(e.target.value);
                   localStorage.setItem('last_selected_subject', e.target.value);
                 }}
@@ -899,6 +946,7 @@ export default function ChatPage() {
                 value={selectedSubject}
                 onChange={(e) => {
                   voice.stopSpeaking();
+                  setActiveService(null);
                   setSelectedSubject(e.target.value);
                   localStorage.setItem('last_selected_subject', e.target.value);
                 }}
@@ -1121,7 +1169,11 @@ export default function ChatPage() {
                         >
                           <div className="flex items-center gap-1 min-w-0">
                             <span className="font-bold uppercase tracking-wider text-[9px] min-[280px]:text-[10px] sm:text-[11px] truncate">
-                              {msg.subject ? `${msg.subject} Curriculum` : 'Curriculum Answer'}
+                              {msg.isService
+                                ? `${msg.subject || 'Academic Service'} • Service Consultation`
+                                : msg.subject
+                                ? `${msg.subject} Curriculum`
+                                : 'Curriculum Answer'}
                             </span>
                           </div>
 
@@ -1177,7 +1229,11 @@ export default function ChatPage() {
                 {loading && (
                   <div className="flex gap-2.5 items-center text-xs text-blue-600 bg-blue-50 border border-blue-200 p-3 rounded-xl max-w-xs animate-pulse">
                     <span className="w-2 h-2 rounded-full bg-blue-600 animate-ping"></span>
-                    <span>Generating {selectedSubject} explanation...</span>
+                    <span>
+                      {activeService
+                        ? `Preparing ${activeService} consultation...`
+                        : `Generating ${selectedSubject} explanation...`}
+                    </span>
                   </div>
                 )}
                 <div ref={messagesEndRef} />

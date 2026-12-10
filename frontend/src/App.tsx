@@ -1,15 +1,16 @@
-import { useState, useEffect, ReactNode } from 'react';
+import { lazy, Suspense, ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
-import Home from './components/pages/Home';
-import SyllabusPage from './components/pages/SyllabusPage';
-import ServicesPage from './components/pages/ServicesPage';
-import ChatPage from './components/pages/ChatPage';
-import QuizPage from './components/pages/QuizPage';
-import AdminLogin from './components/pages/AdminLogin';
-import AdminDashboard from './components/pages/AdminDashboard';
-import StudentLogin from './components/pages/StudentLogin';
 import WindowsLoader from './components/WindowsLoader';
+
+const Home = lazy(() => import('./components/pages/Home'));
+const SyllabusPage = lazy(() => import('./components/pages/SyllabusPage'));
+const ServicesPage = lazy(() => import('./components/pages/ServicesPage'));
+const ChatPage = lazy(() => import('./components/pages/ChatPage'));
+const QuizPage = lazy(() => import('./components/pages/QuizPage'));
+const AdminLogin = lazy(() => import('./components/pages/AdminLogin'));
+const AdminDashboard = lazy(() => import('./components/pages/AdminDashboard'));
+const StudentLogin = lazy(() => import('./components/pages/StudentLogin'));
 
 // Auth Protection: Restricts platform access to registered & signed-in students
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -101,19 +102,9 @@ const router = createBrowserRouter([
 ]);
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    // Splash screen stays for a few seconds as requested (4 seconds)
-    const timer = setTimeout(() => {
-      setLoading(false);
-    }, 4000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  if (loading) {
-    return <WindowsLoader />;
-  }
-
-  return <RouterProvider router={router} />;
+  return (
+    <Suspense fallback={<WindowsLoader />}>
+      <RouterProvider router={router} />
+    </Suspense>
+  );
 }

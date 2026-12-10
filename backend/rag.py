@@ -95,6 +95,10 @@ def _get_prompts():
 def _standalone_question(question: str, history: list[dict]) -> str:
     if not history or len(question.split()) > 6:
         return question
+    import re
+    # Skip an extra LLM round-trip when the short question has no ambiguous reference words
+    if not re.search(r"\b(it|its|that|this|they|them|their|those|these|former|latter|same|one)\b", question.lower()):
+        return question
     recent = history[-6:]
     text = "\n".join(f"{m.get('role', 'user')}: {m.get('content', '')}" for m in recent)
     try:
@@ -263,4 +267,208 @@ def answer_question(subject: str, question: str, history: list[dict] | None = No
         "sources": sources if found else [],
         "found": found,
         "subject": subject
+    }
+
+
+def _match_service(query_text: str, services_data: list[dict], preferred_name: str | None = None) -> dict | None:
+    """Find the best matching academy service by title, category, or keywords."""
+    if not services_data:
+        return None
+
+    if preferred_name:
+        pref_low = preferred_name.strip().lower()
+        for srv in services_data:
+            if (srv.get("title") or "").strip().lower() == pref_low:
+                return srv
+        for srv in services_data:
+            title_low = (srv.get("title") or "").strip().lower()
+            if pref_low in title_low or title_low in pref_low:
+                return srv
+
+    q_low = (query_text or "").strip().lower()
+    if not q_low:
+        return None
+
+    # Exact or substring title match
+    for srv in services_data:
+        title_low = (srv.get("title") or "").strip().lower()
+        if title_low and title_low in q_low:
+            return srv
+
+    # Token overlap match across title and category
+    import re
+    stop_words = {"the", "and", "for", "with", "what", "how", "tell", "about", "program", "offers", "offer", "service", "services", "can", "you", "does"}
+    q_tokens = {t for t in re.findall(r"[a-z0-9]+", q_low) if len(t) > 2 and t not in stop_words}
+    best_srv = None
+    best_score = 0
+    for srv in services_data:
+        srv_text = f"{srv.get('title', '')} {srv.get('category', '')}".lower()
+        srv_tokens = {t for t in re.findall(r"[a-z0-9]+", srv_text) if len(t) > 2 and t not in stop_words}
+        overlap = len(q_tokens & srv_tokens)
+        if overlap > best_score:
+            best_score = overlap
+            best_srv = srv
+
+    return best_srv if best_score >= 2 else None
+
+
+def is_service_query(question: str, services_data: list[dict], active_service: str | None = None) -> bool:
+    """Detect whether a user query is asking about EduGuide's academy educational services."""
+    q_low = (question or "").strip().lower()
+    if not q_low or not services_data:
+        return False
+
+    # Direct match against any configured service title
+    for srv in services_data:
+        title_low = (srv.get("title") or "").strip().lower()
+        if title_low and title_low in q_low:
+            return True
+
+    # Strong service-specific phrases
+    service_phrases = [
+        "exam prep bootcamp",
+        "science & tech mentoring",
+        "1-on-1",
+        "personalized science",
+        "digital science laboratory",
+        "university admissions",
+        "scholarship guidance",
+        "academic doubt desk",
+        "24/7 ai tutor",
+        "weekend crash revision",
+        "test series",
+        "academy educational services",
+        "academy services",
+        "consult with chat tutor",
+    ]
+    if any(p in q_low for p in service_phrases):
+        return True
+
+    # Follow-up question during an active service consultation
+    if active_service:
+        followup_terms = [
+            "duration", "how long", "feature", "include", "offer", "enroll", "join",
+            "register", "schedule", "timing", "batch", "weekend", "badge", "category",
+            "benefit", "price", "fee", "cost", "program", "service", "this program",
+            "that program", "it offer", "tell me more", "details", "mentor", "lab",
+            "admission", "scholarship", "bootcamp", "crash", "revision", "mock"
+        ]
+        if any(term in q_low for term in followup_terms):
+            return True
+
+    return False
+
+
+def _format_service_fallback(srv: dict) -> str:
+    """Build a structured plain-text explanation directly from service metadata."""
+    title = srv.get("title", "Academic Service")
+    category = srv.get("category", "Academic Program")
+    duration = srv.get("duration", "Flexible Schedule")
+    badge = srv.get("badge", "")
+    description = srv.get("description", "")
+    features = srv.get("features") or []
+
+    lines = [
+        f"{title} ({category})",
+        f"Duration: {duration}" + (f" | Highlight: {badge}" if badge else ""),
+        "",
+        description,
+    ]
+    if features:
+        lines.append("")
+        lines.append("Key Features & Benefits:")
+        for feat in features:
+            lines.append(f"- {feat}")
+    lines.append("")
+    lines.append("You can enroll directly in this program by clicking the 'Enroll Now' button on the Services page.")
+    return "\n".join(lines).strip()
+
+
+def answer_service_question(
+    question: str,
+    service_name: str | None = None,
+    services_data: list[dict] | None = None,
+    history: list[dict] | None = None,
+) -> dict:
+    """Answer any query about EduGuide Academy Educational Services regardless of dropdown subject."""
+    services_data = services_data or []
+    history = history or []
+
+    matched = _match_service(question, services_data, preferred_name=service_name)
+    effective_title = (matched.get("title") if matched else None) or service_name or "Academy Educational Services"
+
+    # Build rich training context from all current academy services (including admin-added ones)
+    service_blocks = []
+    for srv in services_data:
+        feats = "\n".join(f"  - {f}" for f in (srv.get("features") or []))
+        block = (
+            f"Service Title: {srv.get('title', '')}\n"
+            f"Category: {srv.get('category', '')}\n"
+            f"Badge: {srv.get('badge', 'Academic')}\n"
+            f"Duration: {srv.get('duration', 'Flexible Schedule')}\n"
+            f"Description: {srv.get('description', '')}\n"
+            f"Key Features:\n{feats}"
+        )
+        if matched and srv.get("title") == matched.get("title"):
+            service_blocks.insert(0, f"[PRIMARY CONSULTED SERVICE]\n{block}")
+        else:
+            service_blocks.append(block)
+
+    services_context = "\n\n---\n\n".join(service_blocks) if service_blocks else "EduGuide Academy Educational Services catalog."
+    recent_hist = "\n".join(f"{m.get('role', 'user')}: {m.get('content', '')}" for m in history[-4:])
+
+    from langchain_core.prompts import ChatPromptTemplate
+
+    service_prompt = ChatPromptTemplate.from_messages(
+        [
+            (
+                "system",
+                "You are the official EduGuide Academic Services Consultant AI Assistant.\n"
+                "A student is consulting you about EduGuide's Academy Educational Services"
+                " (specifically: {selected_service}).\n"
+                "Answer the student's question warmly, clearly, and thoroughly using the official Academy Services data below.\n"
+                "Rules:\n"
+                "- Do NOT refuse the question because of any subject filter or subject dropdown.\n"
+                "- Base your answer directly on the consulted service's description, category, duration, badge, and key features.\n"
+                "- Explain what the program offers, who benefits from it, its schedule/duration, and key highlights.\n"
+                "- Mention that the student can register anytime via the 'Enroll Now' button on the Services page.\n"
+                "- Format cleanly using short paragraphs and bullet points. Do NOT use $, $$, markdown headers (##), or backtick code blocks.\n\n"
+                "Recent Conversation:\n{history}\n\n"
+                "Official Academy Services Catalog:\n{services_context}",
+            ),
+            ("human", "{question}"),
+        ]
+    )
+
+    answer = ""
+    try:
+        msg = (service_prompt | get_llm()).invoke(
+            {
+                "selected_service": effective_title,
+                "services_context": services_context,
+                "history": recent_hist or "None",
+                "question": question,
+            }
+        )
+        answer = _text(msg)
+    except Exception as e:
+        print(f"Error invoking LLM for service consultation: {e}")
+        answer = ""
+
+    if not answer:
+        if matched:
+            answer = _format_service_fallback(matched)
+        elif services_data:
+            titles = ", ".join(s.get("title", "") for s in services_data if s.get("title"))
+            answer = f"EduGuide offers the following Academy Educational Services: {titles}. Click 'Enroll Now' on the Services page to register for any program."
+        else:
+            answer = f"EduGuide's {effective_title} provides structured academic coaching, personalized guidance, and exam preparation support. You can register anytime using the 'Enroll Now' button on the Services page."
+
+    return {
+        "answer": answer,
+        "sources": [],
+        "found": True,
+        "subject": effective_title,
+        "is_service": True,
+        "service_name": effective_title,
     }

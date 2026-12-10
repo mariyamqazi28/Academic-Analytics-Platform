@@ -186,7 +186,7 @@ export default function ServicesPage() {
   useEffect(() => {
     const fetchServices = async () => {
       try {
-        const res = await axios.get('http://localhost:8000/api/services');
+        const res = await axios.get('http://localhost:8000/api/services', { timeout: 3000 });
         if (res.data && res.data.length > 0) {
           setServices(res.data);
           localStorage.setItem('custom_services', JSON.stringify(res.data));
@@ -354,7 +354,7 @@ export default function ServicesPage() {
         {filteredServices.map((srv) => (
           <div
             key={srv.id || srv._id}
-            className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:border-blue-400 p-5 transition-all duration-300 flex flex-col justify-between group"
+            className="bg-white rounded-2xl border border-blue-400 shadow-sm hover:shadow-xl hover:border-blue-600 p-5 transition-all duration-300 flex flex-col justify-between group"
           >
             <div>
               {/* Category & Badge */}

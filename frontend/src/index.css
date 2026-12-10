@@ -84,11 +84,11 @@
 }
 
 .animate-slide-left {
-  animation: slideInLeft 1.8s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+  animation: slideInLeft 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
 
 .animate-slide-right {
-  animation: slideInRight 1.8s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+  animation: slideInRight 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
 }
 
 /* 4. Lively continuous icon movement animation */
@@ -138,7 +138,7 @@
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.6s ease-out forwards;
+  animation: fadeIn 0.25s ease-out forwards;
 }
 
 /* 7. Hide Scrollbar for Horizontal Sliders */
@@ -186,11 +186,11 @@ body {
 }
 
 .animate-slide-left-smooth {
-  animation: slideInLeftSmooth 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideInLeftSmooth 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-slide-right-smooth {
-  animation: slideInRightSmooth 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideInRightSmooth 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* 10. Forward scrolling movement animation for Academic Learning Environment */

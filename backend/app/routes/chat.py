@@ -3,10 +3,10 @@ import datetime
 from typing import List, Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from rag import answer_question, normalize_subject
+from rag import answer_question, answer_service_question, is_service_query, normalize_subject
 from ingest import list_subjects
 from app.database import logs_collection
-from app.routes.admin import add_activity_log
+from app.routes.admin import IN_MEMORY_SERVICES, add_activity_log
 import config
 
 router = APIRouter()
@@ -23,6 +23,15 @@ class ChatRequest(BaseModel):
     message: Optional[str] = None
     user_id: Optional[str] = "Student"
     history: List[MessageItem] = []
+    context: Optional[str] = None
+    service_name: Optional[str] = None
+
+
+async def _persist_chat_log(doc: dict):
+    try:
+        await logs_collection.insert_one(doc)
+    except Exception:
+        pass
 
 
 def _infer_subject_if_needed(question: str, current_subj: Optional[str]) -> str:
@@ -78,9 +87,43 @@ async def query_chatbot(request: ChatRequest):
         raise HTTPException(status_code=400, detail="Question is empty")
 
     user_id = request.user_id or "Student"
-    subject = _infer_subject_if_needed(question, request.subject)
-
     history_dicts = [{"role": m.role, "content": m.content} for m in request.history]
+    is_service_req = (request.context or "").strip().lower() == "service" or is_service_query(
+        question, IN_MEMORY_SERVICES, request.service_name
+    )
+
+    if is_service_req:
+        response = await asyncio.to_thread(
+            answer_service_question, question, request.service_name, IN_MEMORY_SERVICES, history_dicts
+        )
+        answer = response.get("answer", "")
+        service_title = response.get("service_name") or response.get("subject") or "Academy Services"
+
+        add_activity_log(
+            user_id=user_id,
+            message=question,
+            answer=answer
+        )
+        asyncio.create_task(_persist_chat_log({
+            "user_id": user_id,
+            "subject": service_title,
+            "context": "service",
+            "message": question,
+            "answer": answer,
+            "sources": [],
+            "timestamp": datetime.datetime.utcnow().isoformat()
+        }))
+
+        return {
+            "answer": answer,
+            "sources": [],
+            "found": True,
+            "subject": service_title,
+            "is_service": True,
+            "service_name": service_title
+        }
+
+    subject = _infer_subject_if_needed(question, request.subject)
 
     # Run RAG answer pipeline in thread pool to avoid blocking asyncio loop
     try:
@@ -103,17 +146,14 @@ async def query_chatbot(request: ChatRequest):
         answer=answer
     )
 
-    try:
-        await logs_collection.insert_one({
-            "user_id": user_id,
-            "subject": subject,
-            "message": question,
-            "answer": answer,
-            "sources": sources,
-            "timestamp": datetime.datetime.utcnow().isoformat()
-        })
-    except Exception:
-        pass
+    asyncio.create_task(_persist_chat_log({
+        "user_id": user_id,
+        "subject": subject,
+        "message": question,
+        "answer": answer,
+        "sources": sources,
+        "timestamp": datetime.datetime.utcnow().isoformat()
+    }))
 
     return {
         "answer": answer,
