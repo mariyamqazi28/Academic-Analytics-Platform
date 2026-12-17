@@ -118,7 +118,7 @@ export default function SyllabusPage() {
   useEffect(() => {
     const fetchSubjects = async () => {
       try {
-        const res = await axios.get('http://localhost:8000/api/subjects', { timeout: 2500 });
+        const res = await axios.get('/api/subjects', { timeout: 60000 });
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
           setSubjects(res.data);
           localStorage.setItem('custom_subjects', JSON.stringify(res.data));
@@ -192,7 +192,7 @@ export default function SyllabusPage() {
 
     setSubmittingEnroll(true);
     try {
-      await axios.post('http://localhost:8000/api/students/enroll', {
+      await axios.post('/api/students/enroll', {
         student_name: enrollForm.studentName.trim(),
         email: enrollForm.email.trim(),
         course_name: enrollForm.courseName.trim(),

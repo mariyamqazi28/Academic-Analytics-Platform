@@ -186,7 +186,7 @@ export default function ServicesPage() {
   useEffect(() => {
     const fetchServices = async () => {
       try {
-        const res = await axios.get('http://localhost:8000/api/services', { timeout: 3000 });
+        const res = await axios.get('/api/services', { timeout: 60000 });  
         if (res.data && res.data.length > 0) {
           setServices(res.data);
           localStorage.setItem('custom_services', JSON.stringify(res.data));
@@ -236,7 +236,7 @@ export default function ServicesPage() {
 
     setSubmittingEnroll(true);
     try {
-      await axios.post('http://localhost:8000/api/students/enroll', {
+      await axios.post('/api/students/enroll', {   
         student_name: enrollForm.studentName.trim(),
         email: enrollForm.email.trim(),
         course_name: enrollForm.courseName.trim(),

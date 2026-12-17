@@ -35,7 +35,9 @@ app = FastAPI(title="EduGuide Academic Platform Engine & RAG Tutor", lifespan=li
 # 2. Configure loose CORS handling layers for frontend connections
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["http://localhost:5173",
+                   "https://academic-analytics-platform-1.onrender.com"
+                  ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -179,12 +181,27 @@ def health():
     return {"ok": True, "chunks": count}
 
 
+# 4. Serve the React build (must stay LAST, after all API routes)
+import os
+from fastapi.staticfiles import StaticFiles
+
+FRONTEND_DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend", "dist")
+
+if os.path.isdir(FRONTEND_DIST):
+    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="static")
+else:
+    @app.get("/")
+    def read_root():
+        return {"status": "Online", "note": "Frontend build not found"}
+
+
 # 4. Clean baseline path checking anchor to avoid 404 response codes
-@app.get("/")
-def read_root():
-    return {
-        "status": "Online",
-        "project": "EduGuide Academic Platform Engine",
-        "rag_engine": "Gemini 3.8 / 3.5 Flash RAG Stack",
-        "voice_assistant": "Web Speech API TTS/STT Ready"
-    }
+
+# @app.get("/")
+# def read_root():
+#     return {
+#         "status": "Online",
+#         "project": "EduGuide Academic Platform Engine",
+#         "rag_engine": "Gemini 3.8 / 3.5 Flash RAG Stack",
+#         "voice_assistant": "Web Speech API TTS/STT Ready"
+#     }

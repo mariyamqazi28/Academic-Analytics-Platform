@@ -239,7 +239,7 @@ export default function ChatPage() {
   useEffect(() => {
     const fetchSubjects = async () => {
       try {
-        const res = await axios.get('http://localhost:8000/api/chat/subjects', { timeout: 3000 });
+        const res = await axios.get('/api/chat/subjects', { timeout: 60000 });
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
           setSubjects(res.data);
           // Only fall back to first subject if current selection is not in list
@@ -311,7 +311,7 @@ export default function ChatPage() {
   useEffect(() => {
     const fetchQuestions = async () => {
       try {
-        const res = await axios.get('http://localhost:8000/api/questions', { timeout: 3000 });
+        const res = await axios.get('/api/questions', { timeout: 60000 });
         if (res.data && res.data.length > 0) {
           setSuggestedQuestions(res.data.map((item: any) => item.question || item));
         }
@@ -457,14 +457,14 @@ export default function ChatPage() {
     }));
 
     try {
-      const res = await axios.post('http://localhost:8000/api/chat', {
+      const res = await axios.post('/api/chat', {  
         subject: targetSubj,
         question: textToSend,
         user_id: studentName,
         history: historyPayload,
         context: options?.context,
         service_name: serviceNameToSend
-      }, { timeout: 45000 });
+      }, { timeout: 90000 });
 
       const cleaned = cleanAnswerText(res.data.answer);
       const isServiceRes = Boolean(res.data.is_service || isServiceRequest);
@@ -567,7 +567,7 @@ export default function ChatPage() {
     if (!enrollForm.studentName.trim() || !enrollForm.courseName.trim()) return;
     setSubmittingEnroll(true);
     try {
-      await axios.post('http://localhost:8000/api/students/enroll', {
+      await axios.post('/api/students/enroll', {  
         student_name: enrollForm.studentName.trim(),
         email: enrollForm.email.trim(),
         course_name: enrollForm.courseName.trim(),

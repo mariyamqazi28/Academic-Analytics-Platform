@@ -170,8 +170,8 @@ export default function Home() {
     const loadData = async () => {
       try {
         const [servicesRes, subjectsRes] = await Promise.all([
-          axios.get('http://localhost:8000/api/services', { timeout: 3000 }).catch(() => ({ data: [] })),
-          axios.get('http://localhost:8000/api/subjects', { timeout: 3000 }).catch(() => ({ data: [] }))
+         axios.get('/api/services', { timeout: 60000 }).catch(() => ({ data: [] })),
+         axios.get('/api/subjects', { timeout: 60000 }).catch(() => ({ data: [] }))
         ]);
         if (servicesRes.data && servicesRes.data.length > 0) {
           setServices(servicesRes.data);

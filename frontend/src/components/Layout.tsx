@@ -217,7 +217,7 @@ export default function Layout({ children }: LayoutProps) {
     if (!enrollForm.studentName.trim() || !enrollForm.courseName.trim()) return;
     setSubmittingEnroll(true);
     try {
-      await axios.post('http://localhost:8000/api/students/enroll', {
+      await axios.post('/api/students/enroll', {
         student_name: enrollForm.studentName.trim(),
         email: enrollForm.email.trim(),
         course_name: enrollForm.courseName.trim(),

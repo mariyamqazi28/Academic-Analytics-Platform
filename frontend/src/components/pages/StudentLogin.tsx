@@ -119,11 +119,12 @@ export default function StudentLogin({ onLoginSuccess }: StudentLoginProps) {
 
         // Try backend registration
         try {
-          await axios.post('http://localhost:8000/api/students/register', {
+          await axios.post('/api/students/register', {
+            
             username: cleanUser,
             email: cleanEmail,
             password: cleanPass
-          }, { timeout: 2500 });
+          }, { timeout: 60000 });
         } catch (err) {
           console.warn('Backend student register offline sync:', err);
         }
@@ -170,10 +171,10 @@ export default function StudentLogin({ onLoginSuccess }: StudentLoginProps) {
 
       // Try backend student login
       try {
-        await axios.post('http://localhost:8000/api/students/login', {
+        await axios.post('/api/students/login', {
           username: cleanUser,
           password: cleanPass
-        }, { timeout: 2500 });
+        }, { timeout: 60000 });
       } catch (err) {
         console.warn('Backend student login offline sync:', err);
       }

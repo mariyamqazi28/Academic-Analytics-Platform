@@ -494,13 +494,12 @@ export default function QuizPage() {
     setCurrentQIndex(0);
     setSelectedAnswers({});
     setTimeLeft(300); // 300 seconds continuous total
-
+    
     try {
-      const res = await axios.post('http://localhost:8000/api/quiz/generate', {
-        topic: cat.name,
-        num_questions: 10
-      }, { timeout: 4000 });
-
+       const res = await axios.post('/api/quiz/generate', {
+       topic: cat.name,
+      num_questions: 10
+      }, { timeout: 60000 });
       if (res.data?.questions && res.data.questions.length >= 10) {
         setQuestions(res.data.questions);
       } else {
@@ -544,7 +543,7 @@ export default function QuizPage() {
 
     // Save to backend database
     try {
-      await axios.post('http://localhost:8000/api/quiz/submit', {
+      await axios.post('/api/quiz/submit', {
         user_id: studentName,
         topic: activeCategory.name,
         score,
