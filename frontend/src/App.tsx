@@ -1,16 +1,16 @@
-import { lazy, Suspense, ReactNode } from 'react';
+import { useState, useEffect, ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import WindowsLoader from './components/WindowsLoader';
 
-const Home = lazy(() => import('./components/pages/Home'));
-const SyllabusPage = lazy(() => import('./components/pages/SyllabusPage'));
-const ServicesPage = lazy(() => import('./components/pages/ServicesPage'));
-const ChatPage = lazy(() => import('./components/pages/ChatPage'));
-const QuizPage = lazy(() => import('./components/pages/QuizPage'));
-const AdminLogin = lazy(() => import('./components/pages/AdminLogin'));
-const AdminDashboard = lazy(() => import('./components/pages/AdminDashboard'));
-const StudentLogin = lazy(() => import('./components/pages/StudentLogin'));
+import Home from './components/pages/Home';
+import SyllabusPage from './components/pages/SyllabusPage';
+import ServicesPage from './components/pages/ServicesPage';
+import ChatPage from './components/pages/ChatPage';
+import QuizPage from './components/pages/QuizPage';
+import AdminLogin from './components/pages/AdminLogin';
+import AdminDashboard from './components/pages/AdminDashboard';
+import StudentLogin from './components/pages/StudentLogin';
 
 // Auth Protection: Restricts platform access to registered & signed-in students
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -22,7 +22,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-// Admin Protection: Dashboard never opens directly, requires login first with admin / admin123
+// Admin Protection: Dashboard never opens directly, requires login first
 function ProtectedAdminRoute({ children }: { children: ReactNode }) {
   const isAdminLoggedIn = sessionStorage.getItem('admin_logged_in') === 'true';
   const adminToken = localStorage.getItem('admin_token');
@@ -44,10 +44,7 @@ const router = createBrowserRouter([
       </ProtectedRoute>
     ),
   },
-  {
-    path: '/login',
-    element: <StudentLogin />,
-  },
+  { path: '/login', element: <StudentLogin /> },
   {
     path: '/syllabus',
     element: (
@@ -87,10 +84,7 @@ const router = createBrowserRouter([
       </ProtectedRoute>
     ),
   },
-  {
-    path: '/admin/login',
-    element: <AdminLogin />,
-  },
+  { path: '/admin/login', element: <AdminLogin /> },
   {
     path: '/admin',
     element: (
@@ -102,9 +96,32 @@ const router = createBrowserRouter([
 ]);
 
 export default function App() {
-  return (
-    <Suspense fallback={<WindowsLoader />}>
-      <RouterProvider router={router} />
-    </Suspense>
-  );
+  // Splash shows only once per browser session (first visit in a tab).
+  // Refreshing or moving between pages will NOT show it again.
+  const [showSplash, setShowSplash] = useState(() => {
+    try {
+      return sessionStorage.getItem('splash_seen') !== 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    if (!showSplash) return;
+    const timer = setTimeout(() => {
+      try {
+        sessionStorage.setItem('splash_seen', 'true');
+      } catch {
+        // ignore storage errors
+      }
+      setShowSplash(false);
+    }, 2500); // splash duration in milliseconds
+    return () => clearTimeout(timer);
+  }, [showSplash]);
+
+  if (showSplash) {
+    return <WindowsLoader />;
+  }
+
+  return <RouterProvider router={router} />;
 }
