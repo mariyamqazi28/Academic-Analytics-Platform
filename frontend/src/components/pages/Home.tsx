@@ -166,38 +166,28 @@ export default function Home() {
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
+   useEffect(() => {
     const loadData = async () => {
       try {
         const [servicesRes, subjectsRes] = await Promise.all([
-         axios.get('/api/services', { timeout: 60000 }).catch(() => ({ data: [] })),
-         axios.get('/api/subjects', { timeout: 60000 }).catch(() => ({ data: [] }))
+          axios.get('/api/services', { timeout: 60000 }).catch(() => ({ data: [] })),
+          axios.get('/api/subjects', { timeout: 60000 }).catch(() => ({ data: [] }))
         ]);
-        if (servicesRes.data && servicesRes.data.length > 0) {
+
+        if (Array.isArray(servicesRes.data) && servicesRes.data.length > 0) {
           setServices(servicesRes.data);
           localStorage.setItem('custom_services', JSON.stringify(servicesRes.data));
-        } else {
-          const storedSrv = localStorage.getItem('custom_services');
-          if (storedSrv) setServices(JSON.parse(storedSrv));
         }
-        if (subjectsRes.data && subjectsRes.data.length > 0) {
+        if (Array.isArray(subjectsRes.data) && subjectsRes.data.length > 0) {
           setSubjects(subjectsRes.data);
           localStorage.setItem('custom_subjects', JSON.stringify(subjectsRes.data));
-        } else {
-          const storedSub = localStorage.getItem('custom_subjects');
-          if (storedSub) setSubjects(JSON.parse(storedSub));
         }
       } catch (err) {
         console.error("Error loading homepage data:", err);
-        const storedSrv = localStorage.getItem('custom_services');
-        if (storedSrv) setServices(JSON.parse(storedSrv));
-        const storedSub = localStorage.getItem('custom_subjects');
-        if (storedSub) setSubjects(JSON.parse(storedSub));
       }
     };
     loadData();
   }, []);
-
   // Intersection Observer for Popular Courses directional entrance animation
   useEffect(() => {
     const observer = new IntersectionObserver(
